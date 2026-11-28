@@ -1,0 +1,32 @@
+Windows PowerShell 5.1
+版权所有 (C) Microsoft Corporation。保留所有权利。
+
+PS D:\xiaodou-mcp> powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
+2026-11-28 20:15:36,286 INFO xiaodou 知乎 CLI 0.6.3 本机检查通过。
+2026-11-28 20:15:36,287 INFO xiaodou 知乎直答模型为 zhida-fast-1p5，语音工具总预算为 15 秒。
+2026-11-28 20:15:36,287 INFO xiaodou 知乎数据模式为 live。
+2026-11-28 20:15:36,291 INFO MCP_PIPE [zhihu_mcp.py] Connecting to WebSocket server...
+2026-11-28 20:15:36,454 INFO MCP_PIPE [zhihu_mcp.py] Successfully connected to WebSocket server
+2026-11-28 20:15:36,466 INFO MCP_PIPE [zhihu_mcp.py] Started server process
+2026-11-28 20:15:37,964 INFO mcp.server.lowlevel.server Processing request of type ListToolsRequest
+2026-11-28 20:15:49,540 INFO mcp.server.lowlevel.server Processing request of type PingRequest
+2026-11-28 20:16:23,615 INFO mcp.server.lowlevel.server Processing request of type CallToolRequest
+2026-11-28 20:16:23,907 INFO zhihu_client 知乎 CLI 请求尝试：quota（耗时 0.3 秒，退出码 0）
+2026-11-28 20:16:23,908 INFO zhihu_quota zhihu_quota api_id=hot_list day=2026-11-28 total=100 used=15 remaining=85
+2026-11-28 20:16:23,908 INFO zhihu_quota zhihu_quota api_id=zhida_openai day=2026-11-28 total=100 used=7 remaining=93
+2026-11-28 20:16:23,908 INFO zhihu_quota zhihu_quota api_id=zhihu_search day=2026-11-28 total=5000 used=10 remaining=4990
+2026-11-28 20:16:23,926 INFO zhihu_quota zhihu_attempt api_id=hot_list day=2026-11-28 local_attempts=16
+2026-11-28 20:16:24,393 INFO zhihu_client 知乎 CLI 请求尝试：hot（耗时 0.5 秒，退出码 0）
+2026-11-28 20:16:24,393 INFO __main__ zhihu_tool tool=get_zhihu_hot mode=live model=- status=ok success=True error=- cache=miss total_ms=773.338 cli_ms=464.814 parse_ms=0.373 quota_ms=307.738
+2026-11-28 20:16:49,531 INFO mcp.server.lowlevel.server Processing request of type PingRequest
+2026-11-28 20:17:01,088 INFO mcp.server.lowlevel.server Processing request of type CallToolRequest
+2026-11-28 20:17:01,105 INFO zhihu_quota zhihu_attempt api_id=zhihu_search day=2026-11-28 local_attempts=11
+2026-11-28 20:17:01,851 INFO zhihu_client 知乎 CLI 请求尝试：search（耗时 0.7 秒，退出码 0）
+2026-11-28 20:17:01,852 INFO __main__ zhihu_tool tool=search_zhihu mode=live model=- status=ok success=True error=- cache=miss total_ms=762.647 cli_ms=742.913 parse_ms=0.445 quota_ms=18.891
+2026-11-28 20:17:49,537 INFO mcp.server.lowlevel.server Processing request of type PingRequest
+2026-11-28 20:18:29,926 INFO mcp.server.lowlevel.server Processing request of type CallToolRequest
+2026-11-28 20:18:29,942 INFO zhihu_quota zhihu_attempt api_id=zhida_openai day=2026-11-28 local_attempts=8
+2026-11-28 20:18:34,184 INFO zhihu_client 知乎 CLI 请求尝试：answer/zhida-fast-1p5（耗时 4.2 秒，退出码 0）
+2026-11-28 20:18:34,185 INFO __main__ zhihu_tool tool=ask_zhihu_zhida mode=live model=zhida-fast-1p5 status=ok success=True error=- cache=miss total_ms=4257.627 cli_ms=4237.906 parse_ms=0.420 quota_ms=18.977
+2026-11-28 20:18:49,537 INFO mcp.server.lowlevel.server Processing request of type PingRequest
+2026-11-28 20:19:49,542 INFO mcp.server.lowlevel.server Processing request of type PingRequest
