@@ -6,6 +6,7 @@
 
 - **真机 Demo 视频**：待补充（装壳封装后上传一镜到底实拍）
 - **开发日志与实测记录**：[知乎接入与阶段三实测记录](docs/zhihu-live.md)
+- **小豆系统人设与语音约束**：[prompts/xiaodou_prompt.md](prompts/xiaodou_prompt.md)
 
 ---
 
@@ -58,6 +59,18 @@
 | 知乎直答 · 快速档（`zhida-fast-1p5`） | 8.55 s | 0.065 ms | **7.0s / 7.7s 稳定完整播报**（退出码 0） | **设为「小豆」默认直答模型** |
 | 知乎直答 · 深度思考档（`zhida-thinking-1p5`） | 12.25 s | 0.071 ms | 偏慢，留作按需切换备选 | 环境变量可选切换 |
 | 知乎直答 · Agent 档（`zhida-agent`） | 30.20 s（网络错误） | — | 26.1s / 29.0s“有字无声”；30.2s 报错退出码 5 | 撞实时语音 30s 超时墙，弃作默认 |
+
+**硬件通电实拍**：
+
+![小豆硬件通电实拍图](docs/images/hardware_demo.jpg)
+
+**优化前（默认 Agent 档逼近 30s 超时墙）**：
+
+![优化前：默认 Agent 档逼近 30s 超时墙](docs/images/log_before_29s.jpg)
+
+**优化后（切换 `zhida-fast-1p5` 压至 7s）**：
+
+![优化后：切换 zhida-fast-1p5 压至 7s](docs/images/log_after_7s.jpg)
 
 > 完整分段耗时、CLI 契约与脱敏样本见 [docs/zhihu-live.md](docs/zhihu-live.md#2026-11-27-阶段三后端实测)。
 
