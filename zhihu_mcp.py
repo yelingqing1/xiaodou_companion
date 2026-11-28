@@ -19,7 +19,10 @@ from pydantic import Field
 
 from instance_lock import AlreadyRunning, instance_lock
 from request_metrics import RequestMetrics, current_metrics
-from zhihu_client import ROOT, ZhihuClient, ZhihuError, read_answer_model, read_mode
+from zhihu_client import (
+    ROOT, VoiceAnswerBudget, ZhihuClient, ZhihuError, read_answer_model, read_mode,
+    read_voice_answer_timeout, remaining_voice_time, voice_answer_budget,
+)
 from zhihu_quota import DailyQuota
 
 mcp = FastMCP("xiaodou-zhihu" if os.getenv("ZHIHU_MODE") == "live" else "xiaodou-zhihu-mock")
@@ -29,11 +32,12 @@ HOT_TTL = 300
 QUERY_TTL = 600
 QUERY_CACHE_SIZE = 128
 LIVE_HISTORY_TTL = 1800
+ANSWER_UNAVAILABLE_SPEECH = "这题暂时没查到，我们先接着聊刚才那个观点？"
 logger = logging.getLogger(__name__)
 client = ZhihuClient()
 
 
-def register_tool(function):
+def register_tool(function, *, voice_answer=False):
     @wraps(function)
     def measured(*args, **kwargs):
         metrics = RequestMetrics()
@@ -60,7 +64,24 @@ def register_tool(function):
 
     @wraps(function)
     async def call(*args, **kwargs):
-        return await asyncio.to_thread(measured, *args, **kwargs)
+        if not voice_answer or read_mode() != "live":
+            return await asyncio.to_thread(measured, *args, **kwargs)
+        timeout = read_voice_answer_timeout()
+        budget = VoiceAnswerBudget(timeout)
+        token = voice_answer_budget.set(budget)
+        timer = asyncio.timeout(timeout)
+        try:
+            async with timer:
+                return await asyncio.to_thread(measured, *args, **kwargs)
+        except TimeoutError:
+            if not timer.expired():
+                raise
+        finally:
+            # The worker thread can still be finishing a quota check or CLI call.
+            budget.cancelled.set()
+            voice_answer_budget.reset(token)
+        logger.info("直答语音等待达到 %.3f 秒，返回收口提示。", timeout)
+        return voice_answer_timeout_result(read_answer_model())
 
     mcp.add_tool(call, annotations=TOOL)
     return measured
@@ -104,12 +125,18 @@ class LiveTool:
                 future = self.pending[args] = Future()
         if not owns_request:
             record_cache("shared")
-            return future.result()
+            if voice_answer_budget.get() is None:
+                return future.result()
+            try:
+                return future.result(timeout=remaining_voice_time())
+            except (TimeoutError, ZhihuError):
+                return self.result(None, cached=False, error=ZhihuError("timeout"))
 
         record_cache("miss")
         try:
             try:
                 data = self.fetch(*args)
+                remaining_voice_time()
             except ZhihuError as error:
                 logger.warning("知乎工具 %s 调用失败（%s）", self.name, error.code)
                 with self.lock:
@@ -231,7 +258,7 @@ def mock_hot() -> dict[str, object]:
 
 @register_tool
 def get_zhihu_hot() -> dict[str, object]:
-    """获取知乎热榜前五个议题。说明模拟数据或缓存状态。"""
+    """获取知乎热榜。缓存说「刚才抓到的热榜」，历史兜底说「现在没刷到，这是之前看到的」，Mock 明说是演示。"""
     return read_mock(mock_hot) if read_mode() == "mock" else live_hot()
 
 
@@ -253,18 +280,39 @@ def mock_answer(question: str) -> dict[str, object]:
     )
 
 
-@register_tool
+def voice_answer_failure(result, model):
+    return {
+        **result,
+        "model": model,
+        "speech": ANSWER_UNAVAILABLE_SPEECH,
+        "notice": "直接播报 speech，接回刚才的观点；本轮不要继续调用知乎工具。",
+    }
+
+
+def voice_answer_timeout_result(model):
+    result = live_answer.result(None, cached=False, error=ZhihuError("timeout"))
+    return voice_answer_failure(result, model)
+
+
 def ask_zhihu_zhida(question: QueryText) -> dict[str, object]:
-    """获取知乎直答 Agent 的结论与解释。仅使用返回中实际提供的链接。"""
+    """获取知乎直答。只引用实际返回的链接。返回 speech 时直接播报并结束本轮查资料。"""
     question = normalize_query(question, "问题")
     if read_mode() == "mock":
         return read_mock(mock_answer, " ".join(question.split()).casefold())
     model = read_answer_model()
     current_metrics.get().model = model
-    result = live_answer(question, model)
+    result = dict(live_answer(question, model))
+    if voice_answer_budget.get() is not None:
+        if (result.get("error") or {}).get("code") == "timeout":
+            return voice_answer_timeout_result(model)
+        if result["status"] == "error":
+            return voice_answer_failure(result, model)
     result["model"] = model
     result["notice"] = result.get("notice", "") + "直答内容由模型综合生成。结论摘录取自回答开头，引用依据需结合原文核查。"
     return result
+
+
+ask_zhihu_zhida = register_tool(ask_zhihu_zhida, voice_answer=True)
 
 
 @cached(TTLCache(maxsize=QUERY_CACHE_SIZE, ttl=QUERY_TTL), lock=RLock())
@@ -308,12 +356,15 @@ def mock_search(query: str) -> dict[str, object]:
 
 @register_tool
 def search_zhihu(query: QueryText) -> dict[str, object]:
-    """搜索知乎社区的观点及上下文。引用时保留来源，摘要仅供分析。"""
+    """搜索知乎社区的观点及上下文。只归因给资料确实支持的作者观点；只有一侧资料时说明缺口。"""
     query = normalize_query(query, "关键词")
     if read_mode() == "mock":
         return read_mock(mock_search, " ".join(query.split()).casefold())
-    result = live_search(query)
-    result["notice"] = result.get("notice", "") + "以下内容为社区检索摘要。请区分作者观点、待核实的说法和有原文依据的事实。"
+    result = dict(live_search(query))
+    result["notice"] = result.get("notice", "") + (
+        "以下内容为社区检索摘要。请区分作者观点、待核实的说法和有原文依据的事实。"
+        "只有一侧资料时说明缺口。小豆提出的反问或假设应以自己的口吻提出。"
+    )
     return result
 
 
@@ -331,6 +382,7 @@ if __name__ == "__main__":
         live = read_mode() == "live"
         if live:
             read_answer_model()
+            read_voice_answer_timeout()
             configure_live_client()
         lock = instance_lock(ROOT / ".local" / "xiaodou" / "live.lock") if live else nullcontext()
         with lock:

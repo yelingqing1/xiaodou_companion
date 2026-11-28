@@ -8,7 +8,7 @@ from threading import Lock
 from time import monotonic, perf_counter
 
 from request_metrics import current_metrics
-from zhihu_client import QUOTA_IDS, ZhihuError
+from zhihu_client import QUOTA_IDS, ZhihuError, remaining_voice_time
 
 BEIJING = timezone(timedelta(hours=8))
 logger = logging.getLogger(__name__)
@@ -56,17 +56,21 @@ class DailyQuota:
     def refresh(self, day):
         if day == self.snapshot_day and self.clock() < self.refresh_at:
             return
-        self.snapshot_day = day
-        self.remaining.clear()
-        self.error = None
         try:
             quotas = parse_quota(self.fetch())
             if self.day() != day:
                 raise ZhihuError("quota_unavailable")
+            remaining_voice_time()
         except ZhihuError as error:
+            remaining_voice_time()
+            self.snapshot_day = day
+            self.remaining.clear()
             self.error = error.code
             self.refresh_at = self.clock() + 10
             return
+        self.snapshot_day = day
+        self.remaining.clear()
+        self.error = None
         for api_id, (total, used, remaining) in quotas.items():
             # A concurrent business call may not be reflected by the snapshot yet.
             self.remaining[api_id] = max(0, remaining - self.inflight[api_id])
@@ -77,7 +81,9 @@ class DailyQuota:
     def record(self, day, api_id):
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            with closing(sqlite3.connect(self.path, timeout=2)) as db, db:
+            remaining = remaining_voice_time()
+            busy_timeout = 2 if remaining is None else min(2, remaining)
+            with closing(sqlite3.connect(self.path, timeout=busy_timeout)) as db, db:
                 db.execute("""CREATE TABLE IF NOT EXISTS daily_calls (
                     day TEXT NOT NULL, api_id TEXT NOT NULL, attempts INTEGER NOT NULL,
                     PRIMARY KEY (day, api_id)
@@ -88,7 +94,9 @@ class DailyQuota:
                 attempts = db.execute(
                     "SELECT attempts FROM daily_calls WHERE day=? AND api_id=?", (day, api_id)
                 ).fetchone()[0]
+                remaining_voice_time()
         except (OSError, sqlite3.Error):
+            remaining_voice_time()
             raise ZhihuError("quota_storage_error") from None
         logger.info("zhihu_attempt api_id=%s day=%s local_attempts=%d", api_id, day, attempts)
 
@@ -99,6 +107,7 @@ class DailyQuota:
         metrics = current_metrics.get()
         try:
             with self.lock:
+                remaining_voice_time()
                 day = self.day()
                 if self.clock() < self.backoff.get(api_id, 0):
                     raise ZhihuError("rate_limited")

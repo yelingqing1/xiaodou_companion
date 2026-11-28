@@ -16,7 +16,7 @@ from dotenv import dotenv_values
 from websockets.exceptions import InvalidStatus
 
 from instance_lock import AlreadyRunning, instance_lock
-from zhihu_client import CLI, read_answer_model, read_mode
+from zhihu_client import CLI, read_answer_model, read_mode, read_voice_answer_timeout
 
 ROOT = Path(__file__).resolve().parent
 PIPE_PATH = ROOT / "vendor" / "mcp-calculator" / "mcp_pipe.py"
@@ -69,18 +69,21 @@ def is_secure_endpoint(endpoint: str) -> bool:
         return False
 
 
-def server_command(_target: str, *, mode: str, model=None) -> tuple[list[str], dict[str, str]]:
+def server_command(_target: str, *, mode: str, model=None, voice_timeout=None) -> tuple[list[str], dict[str, str]]:
     env = os.environ.copy()
     env["ZHIHU_MODE"] = mode
     env.pop("MCP_ENDPOINT", None)
     if mode == "mock":
         env.pop("ZHIHU_ACCESS_SECRET", None)
-    elif model is not None:
-        env["ZHIHU_ANSWER_MODEL"] = model
+    else:
+        if model is not None:
+            env["ZHIHU_ANSWER_MODEL"] = model
+        if voice_timeout is not None:
+            env["ZHIHU_VOICE_ANSWER_TIMEOUT"] = str(voice_timeout)
     return [sys.executable, "-E", "-X", "utf8", str(SERVER_PATH)], env
 
 
-async def run_bridge(endpoint: str, *, mode: str = "mock", model=None) -> None:
+async def run_bridge(endpoint: str, *, mode: str = "mock", model=None, voice_timeout=None) -> None:
     # The launcher owns .env loading and the fixed single-server command.
     spec = importlib.util.spec_from_file_location("xiaozhi_mcp_pipe", PIPE_PATH)
     pipe = importlib.util.module_from_spec(spec)
@@ -93,7 +96,10 @@ async def run_bridge(endpoint: str, *, mode: str = "mock", model=None) -> None:
             del os.environ["PYTHON_DOTENV_DISABLED"]
         else:
             os.environ["PYTHON_DOTENV_DISABLED"] = previous
-    pipe.build_server_command = partial(server_command, mode=mode, model=model)
+    options = {"mode": mode, "model": model}
+    if voice_timeout is not None:
+        options["voice_timeout"] = voice_timeout
+    pipe.build_server_command = partial(server_command, **options)
     await pipe.connect_with_retry(endpoint, SERVER_PATH.name)
 
 
@@ -147,11 +153,13 @@ def main() -> int:
     try:
         mode = read_mode(settings)
         model = None
+        voice_timeout = None
         if mode == "live":
             model = read_answer_model(settings)
+            voice_timeout = read_voice_answer_timeout(settings)
             if not check_live_cli():
                 return 1
-            logger.info("知乎直答模型为 %s。", model)
+            logger.info("知乎直答模型为 %s，语音工具总预算为 %g 秒。", model, voice_timeout)
     except ValueError as error:
         logger.error("%s", error)
         return 1
@@ -161,7 +169,7 @@ def main() -> int:
             logger.info("本机配置检查通过。")
             return 0
         with instance_lock(ROOT / ".local" / "xiaodou" / "bridge.lock"):
-            asyncio.run(run_bridge(endpoint, mode=mode, model=model))
+            asyncio.run(run_bridge(endpoint, mode=mode, model=model, voice_timeout=voice_timeout))
     except AlreadyRunning:
         logger.error("小豆 MCP 桥接已在本项目运行。")
         return 1

@@ -2,12 +2,15 @@
 
 import json
 import logging
+import math
 import os
 import re
 import subprocess
 from collections.abc import Mapping
 from contextlib import nullcontext
+from contextvars import ContextVar
 from pathlib import Path
+from threading import Event
 from time import perf_counter
 from urllib.parse import urlsplit
 
@@ -24,6 +27,7 @@ COMMANDS = {
 }
 DEFAULT_ANSWER_MODEL = "zhida-fast-1p5"
 ANSWER_MODELS = (DEFAULT_ANSWER_MODEL, "zhida-thinking-1p5", "zhida-agent")
+DEFAULT_VOICE_ANSWER_TIMEOUT = 15
 QUOTA_IDS = {"hot": "hot_list", "answer": "zhida_openai", "search": "zhihu_search"}
 ERROR_MESSAGES = {
     "auth_required": "请在本机配置知乎 Access Secret。",
@@ -68,6 +72,15 @@ class ZhihuError(Exception):
         super().__init__(ERROR_MESSAGES[code])
 
 
+class VoiceAnswerBudget:
+    def __init__(self, seconds: float):
+        self.deadline = perf_counter() + seconds
+        self.cancelled = Event()
+
+
+voice_answer_budget: ContextVar[VoiceAnswerBudget | None] = ContextVar("voice_answer_budget", default=None)
+
+
 def read_mode(settings: Mapping[str, str | None] | None = None) -> str:
     default = "mock" if settings is None else settings.get("ZHIHU_MODE", "mock")
     mode = os.environ.get("ZHIHU_MODE", default)
@@ -82,6 +95,29 @@ def read_answer_model(settings=None) -> str:
     if model not in ANSWER_MODELS:
         raise ValueError("ZHIHU_ANSWER_MODEL 必须为 zhida-fast-1p5、zhida-thinking-1p5 或 zhida-agent。")
     return model
+
+
+def read_voice_answer_timeout(settings=None) -> float:
+    default = DEFAULT_VOICE_ANSWER_TIMEOUT if settings is None else settings.get(
+        "ZHIHU_VOICE_ANSWER_TIMEOUT", DEFAULT_VOICE_ANSWER_TIMEOUT,
+    )
+    try:
+        seconds = float(os.environ.get("ZHIHU_VOICE_ANSWER_TIMEOUT", default))
+    except (TypeError, ValueError):
+        seconds = 0
+    if not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError("ZHIHU_VOICE_ANSWER_TIMEOUT 必须为有限的正秒数。")
+    return seconds
+
+
+def remaining_voice_time() -> float | None:
+    budget = voice_answer_budget.get()
+    if budget is None:
+        return None
+    remaining = budget.deadline - perf_counter()
+    if budget.cancelled.is_set() or remaining <= 0:
+        raise ZhihuError("timeout")
+    return remaining
 
 
 def _object(value: object) -> dict:
@@ -269,11 +305,16 @@ class ZhihuClient:
             label = f"{operation}/{model}"
             if model == DEFAULT_ANSWER_MODEL:
                 timeout = 25
+        env = os.environ.copy()
+        env.pop("MCP_ENDPOINT", None)
+        remaining = remaining_voice_time()
+        process_timeout = timeout + 3
+        if remaining is not None:
+            process_timeout = min(process_timeout, remaining)
+            timeout = min(timeout, max(1, int(remaining)))
         command.extend(("--timeout", f"{timeout}s"))
         if query is not None:
             command.append(f"--query={query}")
-        env = os.environ.copy()
-        env.pop("MCP_ENDPOINT", None)
         started = perf_counter()
         metrics = current_metrics.get()
         exit_code = None
@@ -281,7 +322,7 @@ class ZhihuClient:
             process = subprocess.run(
                 command, cwd=ROOT, env=env, shell=False, stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                encoding="utf-8-sig", timeout=timeout + 3,
+                encoding="utf-8-sig", timeout=process_timeout,
             )
             exit_code = process.returncode
         except subprocess.TimeoutExpired:

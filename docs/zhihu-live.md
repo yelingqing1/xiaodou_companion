@@ -59,7 +59,9 @@ try {
 
 直答失败时，可用 `zhihu_tool` 行的 `model`、`error` 和分段耗时定位。CLI 报告未完成的网络请求或返回通用退出码 5 时显示 `network_error`，CLI 或 Python 明确超时时显示 `timeout`。小智的 `PingRequest` 只验证小智桥接仍能收到消息。
 
-默认使用 `zhida-fast-1p5`。可通过 `ZHIHU_ANSWER_MODEL` 切换为 `zhida-thinking-1p5` 或 `zhida-agent`，重启桥接后生效。这两档 CLI 等待上限为 90 秒。每轮直答只请求所选模型，三档共用直答额度。
+默认使用 `zhida-fast-1p5`。可通过 `ZHIHU_ANSWER_MODEL` 切换为 `zhida-thinking-1p5` 或 `zhida-agent`，重启桥接后生效。这两档的常规 CLI 等待上限为 90 秒。每次直答工具调用只请求所选模型，三档共用直答额度。
+
+经 MCP 接入的 Live 直答共用一个工具等待预算，覆盖缓存查询、额度检查、CLI 调用和解析。默认先用 15 秒，在 `.env` 或进程环境中设置 `ZHIHU_VOICE_ANSWER_TIMEOUT` 并重启可调整，进程环境优先。两个 CLI 子进程按调用时的剩余时间缩短等待。到时工具返回 `error.code: timeout` 和 `speech`，由小智依照[口播规则](../prompts/xiaodou_prompt.md)播报并结束本轮查询。独立探测命令继续使用各档原有超时。15 秒是待真机校准的工具预算，语音首声时间还包含小智组织和播报回答的耗时。
 
 ## 缓存与结果状态
 

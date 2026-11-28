@@ -1,3 +1,4 @@
+import asyncio
 import os
 import sqlite3
 import subprocess
@@ -7,6 +8,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 from threading import Event
+from time import perf_counter
 from unittest.mock import Mock, patch
 
 from cachetools import TTLCache
@@ -14,7 +16,7 @@ from cachetools import TTLCache
 from instance_lock import AlreadyRunning, instance_lock
 from test_zhihu_live import completed, fixture
 from zhihu_client import ZhihuClient, ZhihuError, parse_answer, parse_hot, parse_search
-from zhihu_mcp import LiveTool, ask_zhihu_zhida, client, get_zhihu_hot, live_answer, live_hot
+from zhihu_mcp import LiveTool, ask_zhihu_zhida, client, get_zhihu_hot, live_answer, live_hot, mcp
 from zhihu_quota import DailyQuota, parse_quota
 
 
@@ -208,3 +210,66 @@ class ToolTests(unittest.TestCase):
                 self.fail("accepted a second bridge")
         with instance_lock(path):
             self.assertTrue(path.is_file())
+
+
+class VoiceAnswerTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "quota.sqlite3"
+        self.quota = DailyQuota(path, lambda: client.request("quota"))
+        self.enterContext(patch.object(client, "quota", self.quota))
+        self.enterContext(patch.object(live_answer, "cache", TTLCache(maxsize=128, ttl=1800)))
+        self.enterContext(patch.dict(os.environ, {
+            "ZHIHU_MODE": "live",
+            "ZHIHU_ANSWER_MODEL": "zhida-fast-1p5",
+            "ZHIHU_VOICE_ANSWER_TIMEOUT": "15",
+        }))
+        self.run_cli = self.enterContext(patch("zhihu_client.subprocess.run"))
+
+    async def test_cold_quota_and_answer_share_one_budget_and_cache_still_works(self):
+        quota_elapsed = 0
+
+        def run_cli(command, **kwargs):
+            nonlocal quota_elapsed
+            if command[1] == "quota":
+                self.assertEqual(kwargs["timeout"], 8)
+                quota_elapsed = 5
+                return completed(quota_payload())
+            self.assertEqual(command[1], "answer")
+            self.assertGreater(kwargs["timeout"], 0)
+            self.assertLessEqual(kwargs["timeout"], 10)
+            return completed(fixture("answer"))
+
+        self.run_cli.side_effect = run_cli
+        with patch("zhihu_client.perf_counter", side_effect=lambda: perf_counter() + quota_elapsed):
+            _, first = await mcp.call_tool("ask_zhihu_zhida", {"question": "预算测试"})
+            _, second = await mcp.call_tool("ask_zhihu_zhida", {"question": "预算测试"})
+        self.assertTrue(first["success"])
+        self.assertIn("answer", first)
+        self.assertTrue(second["cached"])
+        self.assertEqual(self.run_cli.call_count, 2)
+
+    async def test_timeout_returns_speech_before_quota_finishes_and_skips_answer(self):
+        started = Event()
+        release = Event()
+        quota_finished = Event()
+
+        def slow_quota():
+            started.set()
+            release.wait(5)
+            quota_finished.set()
+            return quota_payload()
+
+        self.quota.fetch = slow_quota
+        try:
+            with patch.dict(os.environ, {"ZHIHU_VOICE_ANSWER_TIMEOUT": "0.5"}):
+                _, result = await mcp.call_tool("ask_zhihu_zhida", {"question": "额度查询慢"})
+            self.assertTrue(started.is_set())
+            self.assertFalse(quota_finished.is_set())
+            self.assertEqual(result["status"], "error")
+            self.assertEqual(result["error"]["code"], "timeout")
+            self.assertEqual(result["speech"], "这题暂时没查到，我们先接着聊刚才那个观点？")
+        finally:
+            release.set()
+            await asyncio.get_running_loop().shutdown_default_executor()
+        self.run_cli.assert_not_called()
+        self.assertFalse(self.quota.path.exists())
