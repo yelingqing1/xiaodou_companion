@@ -1,0 +1,39 @@
+{
+  "Code": 0,
+  "Message": "脱敏样例",
+  "Data": {
+    "Total": 0,
+    "Items": [
+      {
+        "Title": "脱敏样例",
+        "Url": "https://example.invalid/source",
+        "ThumbnailUrl": "脱敏样例",
+        "Summary": "脱敏样例"
+      },
+      {
+        "Title": "脱敏样例",
+        "Url": "https://example.invalid/source",
+        "ThumbnailUrl": "脱敏样例",
+        "Summary": "脱敏样例"
+      },
+      {
+        "Title": "脱敏样例",
+        "Url": "https://example.invalid/source",
+        "ThumbnailUrl": "脱敏样例",
+        "Summary": "脱敏样例"
+      },
+      {
+        "Title": "脱敏样例",
+        "Url": "https://example.invalid/source",
+        "ThumbnailUrl": "脱敏样例",
+        "Summary": "脱敏样例"
+      },
+      {
+        "Title": "脱敏样例",
+        "Url": "https://example.invalid/source",
+        "ThumbnailUrl": "脱敏样例",
+        "Summary": "脱敏样例"
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "脱敏样例",
+  "object": "chat.completion",
+  "created": 0,
+  "model": "脱敏样例",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "脱敏回答。[脱敏来源](https://example.invalid/source)"
+      },
+      "finish_reason": "stop"
+    }
+  ]
+}

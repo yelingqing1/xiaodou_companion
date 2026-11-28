@@ -1,0 +1,17 @@
+{
+  "id": "chatcmpl-synthetic",
+  "object": "chat.completion",
+  "created": 1740470400,
+  "model": "zhida-agent",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "reasoning_content": "离线测试推理字段。",
+        "content": "可以先写初稿，再请 AI 指出表达含混的地方。是否允许用 AI 要看作业规则。[示例原文](https://www.zhihu.com/question/321)"
+      },
+      "finish_reason": "stop"
+    }
+  ]
+}

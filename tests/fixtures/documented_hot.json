@@ -1,0 +1,15 @@
+{
+  "Code": 0,
+  "Message": "success",
+  "Data": {
+    "Total": 6,
+    "Items": [
+      {"Title": "热榜示例一", "Url": "https://www.zhihu.com/question/1", "ThumbnailUrl": "", "Summary": "示例摘要"},
+      {"Title": "热榜示例二", "Url": "https://zhuanlan.zhihu.com/p/2", "ThumbnailUrl": "", "Summary": ""},
+      {"Title": "热榜示例三", "Url": "https://www.zhihu.com/question/3", "ThumbnailUrl": "", "Summary": ""},
+      {"Title": "热榜示例四", "Url": "https://www.zhihu.com/question/4", "ThumbnailUrl": "", "Summary": ""},
+      {"Title": "热榜示例五", "Url": "https://www.zhihu.com/question/5", "ThumbnailUrl": "", "Summary": ""},
+      {"Title": "热榜示例六", "Url": "https://www.zhihu.com/question/6", "ThumbnailUrl": "", "Summary": ""}
+    ]
+  }
+}

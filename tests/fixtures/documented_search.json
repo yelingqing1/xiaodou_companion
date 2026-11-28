@@ -1,0 +1,43 @@
+{
+  "Code": 0,
+  "Message": "success",
+  "Data": {
+    "HasMore": false,
+    "SearchHashId": "synthetic-search-id",
+    "Items": [
+      {
+        "Title": "AI 反馈能帮助写作吗？",
+        "ContentType": "Answer",
+        "ContentID": "1",
+        "ContentText": "作者认为，反馈有助于提早发现论证漏洞。",
+        "Url": "https://www.zhihu.com/question/1/answer/1?utm_medium=openapi_platform&utm_source=synthetic",
+        "CommentCount": 1,
+        "VoteUpCount": 2,
+        "AuthorName": "示例作者甲",
+        "AuthorAvatar": "",
+        "AuthorBadge": "",
+        "AuthorBadgeText": "",
+        "EditTime": 1710000000,
+        "CommentInfoList": [],
+        "AuthorityLevel": "2",
+        "RankingScore": 0.98
+      },
+      {
+        "Title": "独立写作怎样评价？",
+        "ContentType": "Article",
+        "ContentID": "2",
+        "ContentText": "作者担心直接代写会影响独立评价。",
+        "Url": "https://zhuanlan.zhihu.com/p/2",
+        "CommentCount": 0,
+        "VoteUpCount": 0,
+        "AuthorName": "示例作者乙",
+        "AuthorAvatar": "",
+        "AuthorBadge": "",
+        "AuthorBadgeText": "",
+        "EditTime": 1710000000,
+        "AuthorityLevel": "2",
+        "RankingScore": 0.97
+      }
+    ]
+  }
+}
