@@ -1,0 +1,19 @@
+2026-11-28 20:22:49,539 INFO mcp.server.lowlevel.server Processing request of type PingRequest
+2026-11-28 20:23:49,560 INFO mcp.server.lowlevel.server Processing request of type PingRequest
+2026-11-28 20:24:49,551 INFO mcp.server.lowlevel.server Processing request of type PingRequest
+2026-11-28 20:24:53,758 INFO mcp.server.lowlevel.server Processing request of type CallToolRequest
+2026-11-28 20:24:54,036 INFO zhihu_client 知乎 CLI 请求尝试：quota（耗时 0.3 秒，退出码 0）
+2026-11-28 20:24:54,036 INFO zhihu_quota zhihu_quota api_id=hot_list day=2026-11-28 total=100 used=16 remaining=84
+2026-11-28 20:24:54,036 INFO zhihu_quota zhihu_quota api_id=zhida_openai day=2026-11-28 total=100 used=8 remaining=92
+2026-11-28 20:24:54,036 INFO zhihu_quota zhihu_quota api_id=zhihu_search day=2026-11-28 total=5000 used=11 remaining=4989
+2026-11-28 20:24:54,053 INFO zhihu_quota zhihu_attempt api_id=hot_list day=2026-11-28 local_attempts=17
+2026-11-28 20:24:54,424 INFO zhihu_client 知乎 CLI 请求尝试：hot（耗时 0.4 秒，退出码 0）
+2026-11-28 20:24:54,425 INFO __main__ zhihu_tool tool=get_zhihu_hot mode=live model=- status=ok success=True error=- cache=miss total_ms=666.464 cli_ms=368.939 parse_ms=0.298 quota_ms=296.833
+2026-11-28 20:25:49,559 INFO mcp.server.lowlevel.server Processing request of type PingRequest
+2026-11-28 20:26:49,547 INFO mcp.server.lowlevel.server Processing request of type PingRequest
+2026-11-28 20:27:05,800 INFO mcp.server.lowlevel.server Processing request of type CallToolRequest
+2026-11-28 20:27:05,820 INFO zhihu_quota zhihu_attempt api_id=zhida_openai day=2026-11-28 local_attempts=9
+2026-11-28 20:27:09,181 INFO zhihu_client 知乎 CLI 请求尝试：answer/zhida-fast-1p5（耗时 3.4 秒，退出码 0）
+2026-11-28 20:27:09,181 INFO __main__ zhihu_tool tool=ask_zhihu_zhida mode=live model=zhida-fast-1p5 status=ok success=True error=- cache=miss total_ms=3379.167 cli_ms=3359.255 parse_ms=0.091 quota_ms=19.399
+2026-11-28 20:27:49,556 INFO mcp.server.lowlevel.server Processing request of type PingRequest
+2026-11-28 20:28:49,556 INFO mcp.server.lowlevel.server Processing request of type PingRequest
