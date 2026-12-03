@@ -33,8 +33,61 @@ QUERY_TTL = 600
 QUERY_CACHE_SIZE = 128
 LIVE_HISTORY_TTL = 1800
 ANSWER_UNAVAILABLE_SPEECH = "这题暂时没查到，我们先接着聊刚才那个观点？"
+SESSION_LINKS_PATH = ROOT / ".local" / "xiaodou" / "session_links.md"
+LINK_LOG_LOCK = Lock()
 logger = logging.getLogger(__name__)
 client = ZhihuClient()
+
+
+def _extract_links(result: dict[str, object]) -> list[tuple[str, str]]:
+    """Extract up to 5 deduplicated http(s) Zhihu links from live tool payloads."""
+    links: list[tuple[str, str]] = []
+    seen: set[str] = set()
+
+    def collect(obj: object, fallback_title: str = "") -> None:
+        if isinstance(obj, dict):
+            title = str(obj.get("title") or fallback_title or "知乎原帖").strip()
+            safe_title = title.replace("\n", " ").replace("[", "【").replace("]", "】")[:80]
+            for key in ("url", "link", "href"):
+                raw = obj.get(key)
+                if isinstance(raw, str) and raw.startswith(("https://", "http://")) and raw not in seen:
+                    seen.add(raw)
+                    links.append((safe_title, raw))
+            source = obj.get("source")
+            if isinstance(source, dict):
+                collect(source, fallback_title=title)
+        elif isinstance(obj, list):
+            for entry in obj:
+                collect(entry, fallback_title=fallback_title)
+
+    for field in ("items", "sources"):
+        if field in result:
+            collect(result[field])
+    return links[:5]
+
+
+def record_session_links(tool_name: str, result: dict[str, object], query: str = "") -> None:
+    """Append clickable Zhihu source URLs to a local Markdown log for off-screen revisit."""
+    if result.get("mode") != "live" or result.get("status") not in ("ok", "stale"):
+        return
+    links = _extract_links(result)
+    if not links:
+        return
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    suffix = f" · {query.strip()[:40]}" if query.strip() else ""
+    lines = [
+        f"### [{timestamp}] {tool_name}{suffix}",
+        *(f"- [{title}]({url})" for title, url in links),
+        "",
+    ]
+    try:
+        with LINK_LOG_LOCK:
+            SESSION_LINKS_PATH.parent.mkdir(parents=True, exist_ok=True)
+            with SESSION_LINKS_PATH.open("a", encoding="utf-8") as handle:
+                handle.write("\n".join(lines) + "\n")
+        logger.info("zhihu_links saved=%d path=%s", len(links), SESSION_LINKS_PATH)
+    except OSError as error:
+        logger.warning("本地原帖留链写入失败（已忽略，不影响语音播报）：%s", error)
 
 
 def register_tool(function, *, voice_answer=False):
@@ -51,6 +104,8 @@ def register_tool(function, *, voice_answer=False):
             result = function(*args, **kwargs)
             status = result["status"]
             error_code = (result.get("error") or {}).get("code", "-")
+            query_text = str(args[0] if args else kwargs.get("question") or kwargs.get("query") or "")
+            record_session_links(function.__name__, result, query_text)
             return result
         finally:
             logger.info(
@@ -259,7 +314,11 @@ def mock_hot() -> dict[str, object]:
 @register_tool
 def get_zhihu_hot() -> dict[str, object]:
     """获取知乎热榜。缓存说「刚才抓到的热榜」，历史兜底说「现在没刷到，这是之前看到的」，Mock 明说是演示。"""
-    return read_mock(mock_hot) if read_mode() == "mock" else live_hot()
+    if read_mode() == "mock":
+        return read_mock(mock_hot)
+    result = dict(live_hot())
+    result["notice"] = result.get("notice", "") + "播报时自然带出「知乎热榜」信源，提炼争议分歧，不念网址。"
+    return result
 
 
 @cached(TTLCache(maxsize=QUERY_CACHE_SIZE, ttl=QUERY_TTL), lock=RLock())
@@ -308,7 +367,10 @@ def ask_zhihu_zhida(question: QueryText) -> dict[str, object]:
         if result["status"] == "error":
             return voice_answer_failure(result, model)
     result["model"] = model
-    result["notice"] = result.get("notice", "") + "直答内容由模型综合生成。结论摘录取自回答开头，引用依据需结合原文核查。"
+    result["notice"] = (
+        result.get("notice", "")
+        + "直答内容由模型综合生成。结论摘录取自回答开头，引用依据需结合原文核查；口语自然点出「知乎直答」来源，不念网址。"
+    )
     return result
 
 
@@ -363,6 +425,7 @@ def search_zhihu(query: QueryText) -> dict[str, object]:
     result = dict(live_search(query))
     result["notice"] = result.get("notice", "") + (
         "以下内容为社区检索摘要。请区分作者观点、待核实的说法和有原文依据的事实。"
+        "口语播报时自然带出知乎社区信源（如高赞/答主观点），不念网址。"
         "只有一侧资料时说明缺口。小豆提出的反问或假设应以自己的口吻提出。"
     )
     return result
