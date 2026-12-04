@@ -5,11 +5,10 @@
 这三项公共内容能力使用开放平台 **Access Secret**。官方 CLI 处理 Bearer 鉴权和时间戳。赛事 OAuth 用于接入知乎登录和授权用户数据，凭证体系与公共内容调用分开。这里核对的是项目本地 **CLI 0.6.3** 和 **官方 Skill 0.7.5** 的 `references/cli.md`、`http-api.md`、`open-platform.md` 与 `hackathon.md`。赛事飞书手册的在线正文未能读取，赛事部分依据随包参考。 [开放平台个人中心](https://developer.zhihu.com/profile) · [官方 CLI Skill](https://developer-cdn.zhihu.com/zhihu-cli/releases/stable/skill/zhihu-cli-skill.zip) · [S3 赛事开发者手册](https://pcnsiq9mmnww.feishu.cn/wiki/W1DVwHiJSigXq1k6ys7cHTuOnBe)
 
 1. 在开放平台个人中心登录知乎，选择「申请新 Access Secret」。
-2. 在本机 Windows PowerShell 5.1 或 PowerShell 7 运行下面的命令。命令使用 CLI 的绝对路径，在 `C:\Windows\System32` 等目录打开终端也可以运行。把密钥填入遮挡式提示，CLI 通过标准输入接收并在验证成功后写入系统凭证库。项目文件和聊天中只记录配置结果。
+2. 在项目根目录打开 Windows PowerShell 5.1 或 PowerShell 7，运行下面的命令（基于当前目录定位本地 CLI）。把密钥填入遮挡式提示，CLI 通过标准输入接收并在验证成功后写入系统凭证库。项目文件和聊天中只记录配置结果。
 
    ```powershell
-   # 请按本机仓库根目录替换路径
-   $zhihuCliPath = 'D:\xiaodou-mcp\.local\zhihu-cli\versions\0.6.3\zhihu-cli.exe'
+   $zhihuCliPath = Join-Path $PWD '.local\zhihu-cli\versions\0.6.3\zhihu-cli.exe'
    if (-not (Test-Path -LiteralPath $zhihuCliPath)) { throw '找不到知乎 CLI，请核对项目目录。' }
    $zhihuSecureInput = Read-Host '知乎 Access Secret' -AsSecureString
    $zhihuPreviousEncoding = $OutputEncoding
@@ -70,7 +69,7 @@ try {
 - live 在有效期内返回缓存，并附上 UTC 的 `fetched_at`、`expires_at`、`cached_at` 和 `realtime: false`。`realtime: true` 表示此调用刚从知乎取得响应。
 - live 刷新失败时，可使用同一条目自获取起 30 分钟内的历史数据，返回 `status: stale`、`success: false`、`realtime: false`、历史时间和本次错误。历史不可用时返回 `status: error` 和空数据。
 - live 成功但列表为空时返回 `status: no_match`、`success: true`。每条热榜摘要最多 140 字符，社区搜索保留最多五条相关结果，每条摘要最多 420 字符，带作者和来源。直答正文最多 2,400 字符，另保留回答中最多八条链接。播报长度由小智现有人设决定。
-- **无屏溯源与本地原帖留链**：live 模式下每次成功（或 `stale`）返回含有效知乎链接时，`zhihu_mcp.py` 会同步将原帖标题与直达 URL 追加写入 `.local/xiaodou/session_links.md`（与配额库同处 `.local/` 隔离目录，不入库），便于无屏语音对话后在 PC 端点击回访原帖；同时各工具 `notice` 提醒口语自然带出知乎信源（听觉署名），不念网址。
+- **无屏溯源与本地原帖留链**：live 模式下单次非缓存调用返回 `status: ok` 时，`zhihu_mcp.py` 会将去重并校验安全的 `https://` 原帖标题与直达 URL 追加写入 `.local/xiaodou/session_links.md`（与配额库同处 `.local/` 隔离目录，不入库；写入具备线程锁与异常隔离，绝不阻塞或影响语音主链路）；同时各工具 `notice` 提醒口语自然带出知乎信源（听觉署名），不念网址。
 
 ## 最小实测与 fixtures
 
@@ -92,7 +91,7 @@ try {
 | 直答 Agent | 2 | 首次返回网络错误。经确认后补测一次，在约 7 秒内成功。响应通过 `choices[0].message.content` 提供正文，其中有 1 条链接，未返回独立引用字段。 |
 | 社区搜索 | 1 | 成功。返回 5 条，保留标题、作者、摘要和来源链接。 |
 
-另发起 1 次额度查询，发生在直答补测之前。凭证初始化时的本人内容验证由本机授权流程单独执行。实测成功响应均通过现有解析器校验。完整硬件操作与五组真机验收见 [项目 README](../README.md#硬件运行环境与操作流程评审复现指引) 与 [2026-11-28 真机 Live 验收报告](acceptance-2026-11-28.md)。
+另发起 1 次额度查询，发生在直答补测之前。凭证初始化时的本人内容验证由本机授权流程单独执行。实测成功响应均通过现有解析器校验。控制台对话验证与完整硬件复现流程见[项目 README](../README.md#小智控制台验收)与[2026-11-28 真机 Live 验收报告](acceptance-2026-11-28.md)。
 
 ### 小智设备直答对照
 

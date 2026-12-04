@@ -7,6 +7,7 @@ from concurrent.futures import Future
 from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 from functools import wraps
+from pathlib import Path
 from threading import Lock, RLock
 from time import perf_counter
 from typing import Annotated
@@ -20,7 +21,7 @@ from pydantic import Field
 from instance_lock import AlreadyRunning, instance_lock
 from request_metrics import RequestMetrics, current_metrics
 from zhihu_client import (
-    ROOT, VoiceAnswerBudget, ZhihuClient, ZhihuError, read_answer_model, read_mode,
+    ROOT, VoiceAnswerBudget, ZhihuClient, ZhihuError, _safe_url, read_answer_model, read_mode,
     read_voice_answer_timeout, remaining_voice_time, voice_answer_budget,
 )
 from zhihu_quota import DailyQuota
@@ -33,61 +34,106 @@ QUERY_TTL = 600
 QUERY_CACHE_SIZE = 128
 LIVE_HISTORY_TTL = 1800
 ANSWER_UNAVAILABLE_SPEECH = "这题暂时没查到，我们先接着聊刚才那个观点？"
+BEIJING_TZ = timezone(timedelta(hours=8))
 SESSION_LINKS_PATH = ROOT / ".local" / "xiaodou" / "session_links.md"
-LINK_LOG_LOCK = Lock()
+_LINK_LOG_LOCK = Lock()
 logger = logging.getLogger(__name__)
 client = ZhihuClient()
 
 
-def _extract_links(result: dict[str, object]) -> list[tuple[str, str]]:
-    """Extract up to 5 deduplicated http(s) Zhihu links from live tool payloads."""
+def _sanitize_markdown_text(text: object, fallback: str) -> str:
+    if not isinstance(text, str):
+        return fallback
+    cleaned = " ".join(text.split())
+    if not cleaned:
+        return fallback
+    return cleaned.replace("[", r"\[").replace("]", r"\]")
+
+
+def extract_session_links(
+    tool_name: str,
+    result: object,
+    query: str | None = None,
+) -> list[tuple[str, str]]:
+    """Extract deduplicated HTTPS source links and display titles from a tool result."""
+    if not isinstance(result, dict):
+        return []
     links: list[tuple[str, str]] = []
-    seen: set[str] = set()
+    seen_urls: set[str] = set()
 
-    def collect(obj: object, fallback_title: str = "") -> None:
-        if isinstance(obj, dict):
-            title = str(obj.get("title") or fallback_title or "知乎原帖").strip()
-            safe_title = title.replace("\n", " ").replace("[", "【").replace("]", "】")[:80]
-            for key in ("url", "link", "href"):
-                raw = obj.get(key)
-                if isinstance(raw, str) and raw.startswith(("https://", "http://")) and raw not in seen:
-                    seen.add(raw)
-                    links.append((safe_title, raw))
-            source = obj.get("source")
-            if isinstance(source, dict):
-                collect(source, fallback_title=title)
-        elif isinstance(obj, list):
-            for entry in obj:
-                collect(entry, fallback_title=fallback_title)
+    def add_link(title: object, url: object, fallback: str) -> None:
+        if not isinstance(url, str) or len(url) > 2048 or not _safe_url(url) or url in seen_urls:
+            return
+        seen_urls.add(url)
+        links.append((_sanitize_markdown_text(title, fallback), url))
 
-    for field in ("items", "sources"):
-        if field in result:
-            collect(result[field])
-    return links[:5]
+    if tool_name == "get_zhihu_hot":
+        items = result.get("items")
+        if isinstance(items, list):
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                source = item.get("source") if isinstance(item.get("source"), dict) else {}
+                add_link(source.get("title") or item.get("title"), source.get("url"), "知乎热榜话题")
+    elif tool_name == "search_zhihu":
+        items = result.get("items")
+        if isinstance(items, list):
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                source = item.get("source") if isinstance(item.get("source"), dict) else {}
+                raw_title = source.get("title") or item.get("title")
+                author = source.get("author")
+                if isinstance(raw_title, str) and raw_title.strip() and isinstance(author, str) and author.strip():
+                    title = f"{' '.join(raw_title.split())}（作者：{' '.join(author.split())}）"
+                else:
+                    title = raw_title
+                add_link(title, source.get("url"), "知乎社区讨论")
+    elif tool_name == "ask_zhihu_zhida":
+        sources = result.get("sources")
+        if isinstance(sources, list):
+            fallback_title = query if isinstance(query, str) and query.strip() else result.get("conclusion_excerpt")
+            for source in sources:
+                if not isinstance(source, dict):
+                    continue
+                add_link(source.get("title") or fallback_title, source.get("url"), "知乎直答参考链接")
+    return links
 
 
-def record_session_links(tool_name: str, result: dict[str, object], query: str = "") -> None:
-    """Append clickable Zhihu source URLs to a local Markdown log for off-screen revisit."""
-    if result.get("mode") != "live" or result.get("status") not in ("ok", "stale"):
-        return
-    links = _extract_links(result)
-    if not links:
-        return
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    suffix = f" · {query.strip()[:40]}" if query.strip() else ""
-    lines = [
-        f"### [{timestamp}] {tool_name}{suffix}",
-        *(f"- [{title}]({url})" for title, url in links),
-        "",
-    ]
+def record_session_links(
+    tool_name: str,
+    result: object,
+    query: str | None = None,
+    *,
+    path: Path | None = None,
+) -> None:
+    """Append verified live source URLs to a gitignored local markdown file without blocking voice replies."""
     try:
-        with LINK_LOG_LOCK:
-            SESSION_LINKS_PATH.parent.mkdir(parents=True, exist_ok=True)
-            with SESSION_LINKS_PATH.open("a", encoding="utf-8") as handle:
-                handle.write("\n".join(lines) + "\n")
-        logger.info("zhihu_links saved=%d path=%s", len(links), SESSION_LINKS_PATH)
-    except OSError as error:
-        logger.warning("本地原帖留链写入失败（已忽略，不影响语音播报）：%s", error)
+        if (
+            not isinstance(result, dict)
+            or result.get("mode") != "live"
+            or result.get("status") != "ok"
+            or result.get("cached")
+        ):
+            return
+        links = extract_session_links(tool_name, result, query=query)
+        if not links:
+            return
+        target = SESSION_LINKS_PATH if path is None else path
+        timestamp = datetime.now(BEIJING_TZ).strftime("%Y-%m-%d %H:%M:%S")
+        header_query = _sanitize_markdown_text(query, "")
+        if len(header_query) > 60:
+            header_query = header_query[:59].rstrip() + "…"
+        header = f"### {timestamp} · {tool_name}"
+        if header_query:
+            header += f"（{header_query}）"
+        entry = "\n".join([header, *(f"- [{title}]({url})" for title, url in links), "", ""])
+        with _LINK_LOG_LOCK:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("a", encoding="utf-8") as handle:
+                handle.write(entry)
+    except Exception as error:
+        logger.debug("本机原帖留链写入失败（%s），已忽略。", type(error).__name__)
 
 
 def register_tool(function, *, voice_answer=False):
@@ -104,8 +150,13 @@ def register_tool(function, *, voice_answer=False):
             result = function(*args, **kwargs)
             status = result["status"]
             error_code = (result.get("error") or {}).get("code", "-")
-            query_text = str(args[0] if args else kwargs.get("question") or kwargs.get("query") or "")
-            record_session_links(function.__name__, result, query_text)
+            try:
+                query = args[0] if args and isinstance(args[0], str) else (
+                    kwargs.get("question") or kwargs.get("query")
+                )
+                record_session_links(function.__name__, result, query=query if isinstance(query, str) else None)
+            except Exception as error:
+                logger.debug("本机原帖留链调度失败（%s），已忽略。", type(error).__name__)
             return result
         finally:
             logger.info(

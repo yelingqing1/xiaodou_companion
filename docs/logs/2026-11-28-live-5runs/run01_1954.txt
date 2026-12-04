@@ -1,7 +1,7 @@
 Windows PowerShell 5.1
 版权所有 (C) Microsoft Corporation。保留所有权利。
 
-PS D:\xiaodou-mcp> powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
+PS <project-root>> powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 2026-11-28 19:54:07,410 INFO xiaodou 知乎 CLI 0.6.3 本机检查通过。
 2026-11-28 19:54:07,410 INFO xiaodou 知乎直答模型为 zhida-fast-1p5，语音工具总预算为 15 秒。
 2026-11-28 19:54:07,410 INFO xiaodou 知乎数据模式为 live。

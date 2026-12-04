@@ -1,0 +1,150 @@
+{
+  "body": {
+    "triangles": 1617704,
+    "vertices": 808818,
+    "componentVertexCounts": [
+      808818
+    ],
+    "invalidOrInconsistentlyOrientedEdges": 0,
+    "coincidentVertices": 0,
+    "degenerateTriangles": 0,
+    "minimumTriangleArea": 9.121086168086994e-9,
+    "signedVolumeMm3": 140993.153,
+    "min": [
+      -59.931,
+      -76.552,
+      0
+    ],
+    "max": [
+      59.931,
+      32.076,
+      179.946
+    ]
+  },
+  "trial": {
+    "triangles": 34420,
+    "vertices": 17196,
+    "componentVertexCounts": [
+      17196
+    ],
+    "invalidOrInconsistentlyOrientedEdges": 0,
+    "coincidentVertices": 0,
+    "degenerateTriangles": 0,
+    "minimumTriangleArea": 3.8242433220148087e-8,
+    "signedVolumeMm3": 1788.239,
+    "min": [
+      27.108,
+      -31,
+      80
+    ],
+    "max": [
+      42.97,
+      -15,
+      110
+    ]
+  },
+  "passages": [
+    {
+      "id": "viewer-right-lower",
+      "y": -22,
+      "z": 93.75,
+      "minimumShaftFieldClearance": 0.2999999999999994
+    },
+    {
+      "id": "viewer-right-upper",
+      "y": -22,
+      "z": 104.75,
+      "minimumShaftFieldClearance": 0.2999999999999994
+    },
+    {
+      "id": "viewer-left-lower",
+      "y": -22,
+      "z": 93.75,
+      "minimumShaftFieldClearance": 0.2999999999999994
+    },
+    {
+      "id": "audio",
+      "side": -1,
+      "y": -27,
+      "z": 83,
+      "minimumFieldClearance": 0.3499999999999943
+    },
+    {
+      "id": "audio",
+      "side": -1,
+      "y": -27,
+      "z": 87,
+      "minimumFieldClearance": 0.3499999999999943
+    },
+    {
+      "id": "audio",
+      "side": -1,
+      "y": -23,
+      "z": 83,
+      "minimumFieldClearance": 0.3499999999999943
+    },
+    {
+      "id": "audio",
+      "side": -1,
+      "y": -23,
+      "z": 87,
+      "minimumFieldClearance": 0.3499999999999943
+    },
+    {
+      "id": "audio",
+      "side": -1,
+      "y": -19,
+      "z": 83,
+      "minimumFieldClearance": 0.3499999999999943
+    },
+    {
+      "id": "audio",
+      "side": -1,
+      "y": -19,
+      "z": 87,
+      "minimumFieldClearance": 0.3499999999999943
+    },
+    {
+      "id": "audio",
+      "side": 1,
+      "y": -27,
+      "z": 83,
+      "minimumFieldClearance": 0.3499999999999943
+    },
+    {
+      "id": "audio",
+      "side": 1,
+      "y": -27,
+      "z": 87,
+      "minimumFieldClearance": 0.3499999999999943
+    },
+    {
+      "id": "audio",
+      "side": 1,
+      "y": -23,
+      "z": 83,
+      "minimumFieldClearance": 0.3499999999999943
+    },
+    {
+      "id": "audio",
+      "side": 1,
+      "y": -23,
+      "z": 87,
+      "minimumFieldClearance": 0.3499999999999943
+    },
+    {
+      "id": "audio",
+      "side": 1,
+      "y": -19,
+      "z": 83,
+      "minimumFieldClearance": 0.3499999999999943
+    },
+    {
+      "id": "audio",
+      "side": 1,
+      "y": -19,
+      "z": 87,
+      "minimumFieldClearance": 0.3499999999999943
+    }
+  ]
+}

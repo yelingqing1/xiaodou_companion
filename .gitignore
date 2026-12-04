@@ -12,7 +12,15 @@ __pycache__/
 .coverage.*
 htmlcov/
 *.log
+*.sqlite3
+*.db
+*.key
+*.pem
 *APIkey.txt
 /vendor/mcp-calculator/
+.vscode/
+.idea/
+~$*.pptx
+~$*.xlsx
 Thumbs.db
 .DS_Store
