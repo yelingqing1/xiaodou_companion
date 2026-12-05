@@ -5,7 +5,7 @@
 ![V0.4.1 左侧视图（左下：音量下键 + 6 孔近场拾音阵）](../../docs/images/shell_v041_left.png)
 ![V0.4.1 右侧视图（右上：复位，右下：唤醒/打断 + 6 孔近场拾音阵）](../../docs/images/shell_v041_right.png)
 
-> 注：大体积三维模型文件（`.3mf` / `.stl` / `.glb`，单文件最高 80.9 MB、合计超过 230 MB）不直接提交至 Git 主分支，请前往本仓库 **GitHub Releases** 获取完整打印压缩包；本目录保留分盘参数、按键装配指南与切片/网格预检数据（`checks/*.json`）。
+> 注：大体积三维模型文件（`.3mf` / `.stl` / `.glb`，单文件最高 80.9 MB、未压缩合计约 236.5 MB）不直接提交至 Git 主分支，请前往本仓库 [GitHub Release v0.4.1](https://github.com/yelingqing1/xiaodou_companion/releases/tag/v0.4.1) 下载完整打印压缩包 `xiaodou-shell-v0.4.1.zip`（`109.18 MiB`，`SHA256: b31d4aa2aa36bb31c37aed21ff23292498785b6bc51ca1a24ce15edf99ba114d`）；本目录保留分盘参数、按键装配指南与切片/网格预检数据（`checks/*.json`）。
 
 ---
 

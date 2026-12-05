@@ -6,7 +6,7 @@
 - **真机 Demo 视频**：待补充（V0.4.1 外壳装机后上传 1.5–2 分钟一镜到底实拍 · 免登录公开链接）
 - **五组 20 轮真机验收报告**：[docs/acceptance-2026-11-28.md](docs/acceptance-2026-11-28.md)
 - **知乎接入与阶段三压测日志**：[docs/zhihu-live.md](docs/zhihu-live.md)
-- **V0.4.1 三侧键外壳结构说明**：[hardware/shell-v0.4.1/README.md](hardware/shell-v0.4.1/README.md)
+- **V0.4.1 三侧键外壳与 3D 打印包**：[结构说明](hardware/shell-v0.4.1/README.md) · [GitHub Release v0.4.1（3MF / STL / 试片 / GLB）](https://github.com/yelingqing1/xiaodou_companion/releases/tag/v0.4.1)
 - **小豆系统人设与语音约束**：[prompts/xiaodou_prompt.md](prompts/xiaodou_prompt.md)
 - **核心开放能力**：`zhihu-cli 0.6.3`（热榜 `get_zhihu_hot` / 搜索 `search_zhihu` / 快速直答 `ask_zhihu_zhida`） · DeepSeek V4 · 刘看山非商用共创 3D 外壳
 
@@ -52,7 +52,7 @@
 
 ## V0.4.1 外壳硬件交互与五态无屏反馈
 
-V0.4.1 结构采用 **180 mm 立姿外壳**，USB-C 供电线从脚底后引防绊线；正对人物正面视角，**右侧上方为复位键、右侧下方为唤醒/打断键、左侧下方为音量下键**，两侧按键下方各布置 6 个近场拾音孔（共 12 孔，推荐 30–50 cm 对向拾音）。详细分件参数、8 项辅料、装配步骤与几何/切片预检报告见 [hardware/shell-v0.4.1/README.md](hardware/shell-v0.4.1/README.md)。
+V0.4.1 结构采用 **180 mm 立姿外壳**，USB-C 供电线从脚底后引防绊线；正对人物正面视角，**右侧上方为复位键、右侧下方为唤醒/打断键、左侧下方为音量下键**，两侧按键下方各布置 6 个近场拾音孔（共 12 孔，推荐 30–50 cm 对向拾音）。详细分件参数、8 项辅料、装配步骤与几何/切片预检报告见 [hardware/shell-v0.4.1/README.md](hardware/shell-v0.4.1/README.md)，完整 3D 打印包 `xiaodou-shell-v0.4.1.zip` 请前往 [GitHub Release v0.4.1](https://github.com/yelingqing1/xiaodou_companion/releases/tag/v0.4.1) 下载。
 
 | 交互状态 | 装壳无屏态（成品目标） | 裸板调试 OLED | 声学与防呆机制 |
 | :--- | :--- | :--- | :--- |
