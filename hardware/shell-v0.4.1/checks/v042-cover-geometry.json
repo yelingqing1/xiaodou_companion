@@ -1,0 +1,22 @@
+{
+  "triangles": 1205676,
+  "vertices": 602796,
+  "componentVertexCounts": [
+    602796
+  ],
+  "invalidOrInconsistentlyOrientedEdges": 0,
+  "coincidentVertices": 0,
+  "degenerateTriangles": 0,
+  "minimumTriangleArea": 3.0678063851067484e-9,
+  "signedVolumeMm3": 32528.452,
+  "min": [
+    -32,
+    -49.5,
+    0
+  ],
+  "max": [
+    32,
+    49.5,
+    27.1
+  ]
+}

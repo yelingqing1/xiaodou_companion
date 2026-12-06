@@ -1,0 +1,11 @@
+{
+  "samplePitchXZmm": 0.25,
+  "coverOccupiedRays": 93248,
+  "bodyInsertionCollisionRays": 0,
+  "carrierInsertionCollisionRays": 0,
+  "speakerInsertionCollisionRays": 0,
+  "screwHeadAccessCollisionRays": 0,
+  "screwShankAccessCollisionRays": 0,
+  "strapThreadingCollisionRays": 0,
+  "grilleCentreLinesClear": 6
+}

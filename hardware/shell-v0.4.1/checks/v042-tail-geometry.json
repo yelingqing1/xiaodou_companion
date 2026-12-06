@@ -1,0 +1,49 @@
+{
+  "mesh": {
+    "triangles": 20160,
+    "vertices": 10082,
+    "componentVertexCounts": [
+      10082
+    ],
+    "invalidOrInconsistentlyOrientedEdges": 0,
+    "coincidentVertices": 0,
+    "degenerateTriangles": 0,
+    "minimumTriangleArea": 0.002580953340829792,
+    "signedVolumeMm3": 9721.396,
+    "min": [
+      -16.611,
+      -14.385,
+      0
+    ],
+    "max": [
+      16.611,
+      14.385,
+      18.587
+    ]
+  },
+  "flatContactMm2": 572.6293641632728,
+  "footAreaMm2": 572.6293641632737,
+  "assemblyCenterXZ": [
+    0,
+    64.35655057430267
+  ],
+  "assembledBounds": {
+    "min": [
+      -16.611352562904358,
+      40,
+      49.971498836017176
+    ],
+    "max": [
+      16.611352562904358,
+      58.58734995126724,
+      78.74160231258817
+    ],
+    "size": [
+      33.222705125808716,
+      18.587349951267242,
+      28.770103476570995
+    ]
+  },
+  "grilleVerticalGapMm": 7.258397687411829,
+  "lowerVentHorizontalGapMm": 5.388647437095642
+}
