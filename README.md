@@ -250,7 +250,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1 -Check
 *原创与 AI 辅助声明：样板脚本与文档排版借助 AI 工具提效；核心 20% 差异化逻辑（快慢路由、100 次/天配额保护、15 s 熔断清洗、3D 内胆工程适配与整机装壳验证）均由团队自主架构与真机验证。*
 
 - **角色 A · 产品定义、硬件联调与端云体验（[@yelingqing1](https://github.com/yelingqing1)）**：负责书桌思辨场景与 4 轮闭环定义；完成 ESP32-S3 选型配网与端云联调；负责 DeepSeek V4 定版与 911 tokens 听觉署名/路由调优；统筹 11-28 五组 20 轮裸板验收、深圳大学图书馆 3D 打印、主板装壳声学复测、12-06 装壳成品真机实拍、《产品计划书》与商业压测。
-- **角色 B · 工具链、MCP 后端与 3D 结构工程（[@damihc66](https://github.com/damihc66)）**：负责 Python 3.12 FastMCP 服务封装、`zhihu-cli 0.6.3` 接入、摘要清洗与原帖留链；实现 100 次/天 SQLite 配额保护、15 s 预算熔断、缓存、Windows 启动脚本（`start.ps1`）及阶段三压测；负责基于刘看山原型的 V0.4.1 三侧键 5 件套结构建模与切片。
+- **角色 B · 工具链、MCP 后端与 3D 结构工程（[@damihc66](https://github.com/damihc66)）**：负责 Python 3.12 FastMCP 服务封装、`zhihu-cli 0.6.3` 接入、摘要清洗与原帖留链；实现 100 次/天 SQLite 配额保护、15 s 预算熔断、缓存、Windows 启动脚本（`start.ps1`）及阶段三压测；负责基于刘看山原型的 V0.4.1 三侧键 5 件套结构建模与切片，组装。
 
 ---
 
