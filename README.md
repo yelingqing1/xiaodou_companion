@@ -3,7 +3,7 @@
 > **知乎黑客松 S3 ｜ 赛道二：AI × 陪伴与交互（软硬一体）**  
 > **不是又一个套壳桌宠，而是帮书桌专注者 3 分钟离屏思辨的知乎物理入口。**
 
-- **真机 Demo 视频**：[待填入 · 12-06 装壳成品一镜到底实拍免登录公开链接]
+- **真机 Demo 视频**：[Bilibili 一镜到底装壳真机实拍（BV1kvC3zcEFn）](https://www.bilibili.com/video/BV1kvC3zcEFn/)
 - **11-28 裸板五组验收 & 12-06 装壳复测报告**：[docs/acceptance-2026-11-28.md](docs/acceptance-2026-11-28.md) · [12-06 装壳脱敏日志](docs/logs/2026-12-06-assembled-live.txt)
 - **知乎接入与阶段三压测日志**：[docs/zhihu-live.md](docs/zhihu-live.md)
 - **实装外壳与 3D 打印包**：[结构说明](hardware/shell-v0.4.1/README.md) · [V0.4.2 后盖与圆尾装配说明](docs/shell-v0.4.2.md) · [V0.4.2 两件补打包](https://github.com/yelingqing1/xiaodou_companion/releases/tag/v0.4.2) · [V0.4.1 基础打印包（3MF / STL / 试片 / GLB）](https://github.com/yelingqing1/xiaodou_companion/releases/tag/v0.4.1)
@@ -102,7 +102,7 @@ V0.4.1 结构采用 **180 mm 立姿外壳**，USB-C 供电线从脚底后引防�
 
 ### 3. 2026-12-06 装壳成品真机实拍复测
 
-采用 V0.4.1 主体搭配 V0.4.2 平背后盖的样机完成深圳大学图书馆 3D 打印、主板装壳与近场声学复测后，于 **2026-12-06 16:09–16:14** 在装壳成品形态下完成一镜到底全链路真机复测（对应知乎原帖：[https://www.zhihu.com/question/2111981931000274495](https://www.zhihu.com/question/2111981931000274495)，完整脱敏终端日志见 [docs/logs/2026-12-06-assembled-live.txt](docs/logs/2026-12-06-assembled-live.txt)）：
+采用 V0.4.1 主体搭配 V0.4.2 平背后盖的样机完成深圳大学图书馆 3D 打印、主板装壳与近场声学复测后，于 **2026-12-06 16:09–16:14** 在装壳成品形态下完成一镜到底全链路真机复测（一镜到底演示视频：[Bilibili（BV1kvC3zcEFn）](https://www.bilibili.com/video/BV1kvC3zcEFn/)，对应知乎原帖：[https://www.zhihu.com/question/2111981931000274495](https://www.zhihu.com/question/2111981931000274495)，完整脱敏终端日志见 [docs/logs/2026-12-06-assembled-live.txt](docs/logs/2026-12-06-assembled-live.txt)）：
 
 | 轮次 | 路由与工具调用 | 后端耗时与状态（日志实测） | 端到端语音体感（估算） |
 | :---: | :--- | :--- | :--- |
